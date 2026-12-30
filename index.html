@@ -605,13 +605,13 @@ const Snd={on:true,ctx:null,mode:0,
  shoot(){if(!this.ok())return;const t=this.ctx.currentTime;this.noise(t,.22,420,1.2,.07,'bandpass',180);this.hit(.10,.62)},
  pop(n,combo){if(!this.ok())return;const t=this.ctx.currentTime,p=Math.pow(2,Math.min(combo-1,7)*2/12);for(let i=0;i<Math.min(n,7);i++){this.hit(.26,p*(.9+.09*i),i*.034,1.5);this.noise(t+i*.034,.13,MODE[this.mode].nf*1.2,.7,.07)}},
  boom(){if(!this.ok())return;const t=this.ctx.currentTime;this.noise(t,.9,900,.6,.5,'lowpass',90);this.noise(t,.4,3500,.7,.12)},
- /* marbles rolling along a wooden groove: "kou-luo, kou-luo". Low hollow wood (about 220 Hz answered by 165 Hz), soft attack, no hiss,
-    spaced so that every knock dies away before the next one: that is what keeps it from turning into a rumble. */
+ /* marbles rolling along a wooden groove: "kou-luo, kou-luo". A single slowly fading tone sounds like a water bubble, so each knock is
+    a dense cluster of low, very short modes with no pitch of its own: wood being struck. The answer is softer, hardly lower. No hiss. */
  vol:.5,
- thuds(lo){const c=this.ctx,sr=c.sampleRate,N=sr*.15|0,M=lo?[[165,1,.027],[352,.42,.016],[610,.10,.007]]:[[222,1,.023],[480,.46,.013],[830,.13,.006]];return Array.from({length:8},()=>{const b=c.createBuffer(1,N,sr),d=b.getChannelData(0),w=1+(Math.random()-.5)*.12;let m=0;
-   for(const[f,a,t]of M){const F=f*w*(1+(Math.random()-.5)*.06),A=a*(.75+Math.random()*.5);for(let i=0;i<N;i++){const x=i/sr;d[i]+=A*Math.sin(6.2832*F*x)*Math.exp(-x/t)}}
-   for(let i=0;i<N;i++){const x=i/sr;d[i]*=(x<.0028?.5-.5*Math.cos(Math.PI*x/.0028):1)*(1-i/N);m=Math.max(m,Math.abs(d[i]))}for(let i=0;i<N;i++)d[i]/=m;return b})},
- thud(t,g,lo){const c=this.ctx,s=c.createBufferSource(),e=c.createGain();this.th=this.th||[this.thuds(0),this.thuds(1)];s.buffer=this.th[lo?1:0][Math.random()*8|0];e.gain.value=g*this.vol;s.connect(e);e.connect(this.out);s.start(t)},
+ thuds(lo){const c=this.ctx,sr=c.sampleRate,N=sr*.10|0,k=lo?.92:1;return Array.from({length:10},()=>{const b=c.createBuffer(1,N,sr),d=b.getChannelData(0);let m=0;
+   for(const[f,a,t]of[[82,.80,.017],[109,1,.015],[137,.95,.013],[168,.85,.012],[204,.70,.010],[247,.58,.0085],[301,.46,.007],[368,.34,.0058],[455,.22,.0046],[580,.12,.0036]]){const F=f*k*(1+(Math.random()-.5)*.16),A=a*(.6+Math.random()*.8),p=(Math.random()-.5)*1.6;for(let i=0;i<N;i++){const x=i/sr;d[i]+=A*Math.sin(6.2832*F*x+p)*Math.exp(-x/t)}}
+   for(let i=0;i<N;i++){const x=i/sr;d[i]*=(x<.0016?.5-.5*Math.cos(Math.PI*x/.0016):1)*(1-i/N);m=Math.max(m,Math.abs(d[i]))}for(let i=0;i<N;i++)d[i]/=m;return b})},
+ thud(t,g,lo){const c=this.ctx,s=c.createBufferSource(),e=c.createGain();this.th=this.th||[this.thuds(0),this.thuds(1)];s.buffer=this.th[lo?1:0][Math.random()*10|0];e.gain.value=g*this.vol;s.connect(e);e.connect(this.out);s.start(t)},
  pair(t,g,gap){this.thud(t,g);this.thud(t+gap,g*.62,1)},
  rumble(v,dt){if(!this.ok()||!(this.vol>0))return;const a=Math.abs(v);if(a<(v<0?.35:1.2)){this.rp=.7;return}
    const f=Math.min(4.4,1.5+a*.52);this.rp=(this.rp===undefined?.7:this.rp)+dt*f;if(this.rp<(this.rq||1))return;this.rp=0;this.rq=.86+Math.random()*.28; // f = pairs a second
