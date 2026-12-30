@@ -16,7 +16,9 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-rad
 .hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 14px 22px;display:flex;align-items:center;gap:12px;background:linear-gradient(#000b,#0000);pointer-events:none;text-shadow:0 1px 3px #000}
 .hud>*{pointer-events:auto}.hud .nm{font-family:var(--serif);font-size:16px;line-height:1.15;white-space:nowrap}
 .hud .bar{flex:1;height:4px;border-radius:4px;background:#ffffff2b;overflow:hidden}.hud .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#b8863a,#ffe0a0);transition:width .3s}
-.hud .sc{font-variant-numeric:tabular-nums;font-size:17px;line-height:1.1;min-width:56px;text-align:right}.hud .stars{display:block;font-size:13px;height:15px}
+.hud .sc{font-variant-numeric:tabular-nums;font-size:17px;line-height:1.1;min-width:56px;text-align:right}.hud .sc b{font-size:12px;color:#ffcf6b;margin-right:7px;font-weight:600}.hud .sc b.lo{color:#ffffff66}
+#hs{display:flex;justify-content:flex-end;gap:2px;margin-top:3px}#hs i{font-style:normal;font-size:19px;line-height:19px;color:transparent;text-shadow:none;background:linear-gradient(90deg,#ffcf6b var(--f,0%),#ffffff47 var(--f,0%));-webkit-background-clip:text;background-clip:text}
+#hs i.on{filter:drop-shadow(0 0 5px #ffb52e);animation:pop .5s}@keyframes pop{40%{transform:scale(1.55)}}
 .stars{color:#ffffff40}.stars b{color:#ffcf6b;font-weight:400}
 .ib{width:44px;height:44px;margin:-6px -8px;display:grid;place-items:center}.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #000)}
 #fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -55,7 +57,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-rad
 @media(prefers-reduced-motion:reduce){.nd.now .bd{animation:none;box-shadow:0 0 0 3px #ffdf9a}.pt{animation-duration:1.6s}}
 </style></head><body>
 <div id="stage"><canvas id="cv"></canvas><div id="fx"></div>
-<div class="hud" id="hud"><button class="ib" id="bp" aria-label="暫停"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><div class="nm" id="nm"></div><div class="bar"><i id="bar"></i></div><div class="sc"><span id="sc">0</span><span class="stars" id="hs"></span></div></div>
+<div class="hud" id="hud"><button class="ib" id="bp" aria-label="暫停"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><div class="nm" id="nm"></div><div class="bar"><i id="bar"></i></div><div class="sc"><div><b id="mu" aria-label="速度加乘">×1.5</b><span id="sc">0</span></div><div id="hs" aria-label="目前星星"><i>★</i><i>★</i><i>★</i></div></div></div>
 <div id="tip"></div>
 <div class="scr" id="home"></div><div class="scr" id="pane"></div><div id="load">載入場景…</div></div>
 <script>
@@ -76,7 +78,7 @@ class Sim{
   constructor(track,lv,rnd=Math.random){
     this.t=track;this.lv=lv;this.rnd=rnd;this.b=[];this.left=lv.count;this.fly=[];this.time=0;this.state='intro';this.ev=[];
     this.score=0;this.combo=0;this.streak=0;this.maxCombo=0;this.shots=0;this.hits=0;this.slow=0;this.rev=0;this.precise=0;this.ang=Math.PI/2;this.run=0;this.last=-1;this.pull=0;this.vis=0;this.id=1;
-    this.cur=this.r(Math.min(3,lv.cols));this.next=this.r(Math.min(3,lv.cols));this.cd=0;this.gone=0;this.si=0;this.pos=track.shooter.slice();this.hopT=0;this.from=null;this.coin=null;this.coinT=9;this.coins=0;this.boss=null;if(lv.boss)this.bossIn();this.base=0;this.extra=0;this.maxRun=0;this.pt=0;this.push=0;this.colT=0;this.cv=0;
+    this.cur=this.r(Math.min(3,lv.cols));this.next=this.r(Math.min(3,lv.cols));this.cd=0;this.gone=0;this.si=0;this.pos=track.shooter.slice();this.hopT=0;this.from=null;this.coin=null;this.coinT=9;this.coins=0;this.boss=null;if(lv.boss)this.bossIn();this.base=0;this.extra=0;this.maxRun=0;this.pt=0;this.fast=0;this.push=0;this.colT=0;this.cv=0;
   }
   r(n){return Math.floor(this.rnd()*n)}
   nest(){const L=this.lv,d=1+(this.rnd()<L.deep?1:0)+(this.rnd()<L.deep*.5?1:0),pick=ex=>{let c=0;for(let k=0;k<9;k++){c=this.r(L.cols);if(!ex.includes(c)&&(c<L.cols-1||this.rnd()<L.mix))break}return c};
@@ -97,6 +99,7 @@ class Sim{
   shoot(a){if(this.state!=='play'||this.cd>0||this.hopT>0)return false;this.ang=a;const s=this.pos;
     this.fly.push({x:s[0]+Math.cos(a)*.8,y:s[1]+Math.sin(a)*.8,vx:Math.cos(a)*24,vy:Math.sin(a)*24,c:this.cur,gap:0,q:[0,0,0,1]});
     this.cur=this.next;this.next=this.pickCol();this.cd=.24;this.shots++;this.ev.push(['shoot']);return true}
+  gain(p){const g=Math.round(p*timeMul(this)/5)*5;this.fast+=g-p;this.score+=g;return g}
   hop(i){if(this.state!=='play'||this.hopT>0||i===this.si||!this.t.shooters[i])return false;this.from=this.pos.slice();this.si=i;this.hopT=.17;this.ev.push(['hop']);return true}
   slide(x){this.pos[0]=Math.max(-this.t.rail,Math.min(this.t.rail,x))}
   /* boss: a big core stone that leads the chain. It is hurt only by matches made right next to it. */
@@ -108,8 +111,8 @@ class Sim{
     if(k===3)for(const x of near)x.hide=3.2;
     if(k===4)for(const x of near.slice(-4))x.fz=3.5}
   bossStep(dt){const B=this.boss;if(!B||this.state!=='play')return;B.hurt=Math.max(0,B.hurt-dt);B.cd-=dt;B.tell=B.cd<1.1?1-B.cd/1.1:0;if(B.cd<=0){B.cd=this.lv.boss.every;B.tell=0;this.bossAct()}}
-  bossHit(n){const B=this.boss;B.hp-=n;B.hurt=.5;this.ev.push(['bhit',this.t.pos(B.s),n,B.hp]);if(B.hp>0){this.push=Math.min(this.push,-3.2);return}
-    const b=this.b;b.forEach((x,k)=>{const p=this.t.pos(x.s);if(x.s>0)this.ev.push(['pop',p[0],p[1],x.c,Math.min(26,Math.abs(k-b.length))])});this.score+=500;this.extra+=500;this.gone=this.lv.count;this.b=[];this.left=0;this.boss=null;this.fly=[];this.state='won';this.ev.push(['bdead']);this.ev.push(['win'])}
+  bossHit(n){const B=this.boss;n=Math.min(n,B.hp);B.hp-=n;B.hurt=.5;this.extra+=120*n;this.gain(120*n);this.ev.push(['bhit',this.t.pos(B.s),n,B.hp]);if(B.hp>0){this.push=Math.min(this.push,-3.2);return}
+    const b=this.b;b.forEach((x,k)=>{const p=this.t.pos(x.s);if(x.s>0)this.ev.push(['pop',p[0],p[1],x.c,Math.min(26,Math.abs(k-b.length))])});this.extra+=500;this.gain(500);this.gone=this.lv.count;this.b=[];this.left=0;this.boss=null;this.fly=[];this.state='won';this.ev.push(['bdead']);this.ev.push(['win'])}
   coinStep(dt){const lv=this.lv;if(!lv.coins||this.state!=='play'||!this.t.spots.length)return;if(this.coin){this.coin.t-=dt;if(this.coin.t<=0){this.coin=null;this.coinT=9+this.rnd()*7}}
     else if((this.coinT-=dt)<=0){const q=this.t.spots[this.r(this.t.spots.length)];this.coin={x:q[0],y:q[1],t:8}}}
   swap(){if(this.state!=='play')return;[this.cur,this.next]=[this.next,this.cur];this.ev.push(['swap'])}
@@ -121,7 +124,7 @@ class Sim{
       if(x.sp===1)this.slow=7;if(x.sp===2)this.rev=2.6;if(x.sp===4)this.precise=14;if(x.sp!==3)this.ev.push(['spec',x.sp,this.t.pos(x.s)])}
     const m=this.t.pos((b[a].s+b[z].s)/2),base=kill.size*10,run=combo===1?this.streak+1:0,pts=base*combo*(gap?2:1)+(combo-1)*40+(run>1?Math.min(run,12)*10:0);this.base+=base;this.extra+=pts-base;this.maxRun=Math.max(this.maxRun,run);
     for(const k of kill){const p=this.t.pos(b[k].s);this.ev.push(['pop',p[0],p[1],b[k].c,k-a])}
-    this.score+=pts;this.gone+=kill.size;this.maxCombo=Math.max(this.maxCombo,combo);this.ev.push(['match',m,kill.size,combo,pts,gap,run]);
+    const got=this.gain(pts);this.gone+=kill.size;this.maxCombo=Math.max(this.maxCombo,combo);this.ev.push(['match',m,kill.size,combo,got,gap,run]);
     let near=false;if(this.boss)for(const k of kill)if([1,2,3].some(q=>b[k+q]&&b[k+q].boss&&b[k+q].s-b[k].s<D*(q+.6))||(b[k-1]&&b[k-1].boss&&this.touch(k)))near=true;
     this.b=b.filter((_,k)=>!kill.has(k));
     if(near){this.bossHit(combo);if(!this.boss)return true}
@@ -139,7 +142,7 @@ class Sim{
     if(this.state==='intro'){v=9;if(head>t.L*lv.start||this.left<=0){this.state='play'}else if(head>t.L*lv.start-3)v=9*Math.max(.15,(t.L*lv.start-head)/3)}
     else{let n=0;while(n+1<b.length&&this.touch(n+1))n++;let fr=b.length?b[n].s:0;const lone=n+1<b.length;
       if(this.boss){if(lone&&!this.touch(b.length-1))b[b.length-1].s-=1.5*dt;if(!lone)fr=head;v*=t.rail?.60:.74}
-      const f=fr/t.L;if(head/t.L>.82&&!lone)v*=.62;{let vis=0;for(const x of b)if(x.s>.3&&!x.boss)vis++; // never leave the screen empty: hurry in whatever is still off screen
+      const f=fr/t.L;if(head/t.L>.82&&!lone)v*=.62;if(lone&&!this.boss)v=Math.max(v,.75);{let vis=0;for(const x of b)if(x.s>.3&&!x.boss)vis++; // never leave the screen empty: hurry in whatever is still off screen
         const goal=this.left>0?lv.start:Math.min(lv.start,6.5/t.L);v+=Math.max(0,(vis<8?5.5:3)-v)*(1-smooth(goal*.5,goal*.95,f))}}
     this.bossStep(dt);this.coinStep(dt);if(this.state==='play'&&(this.colT-=dt)<=0){this.colT=.25;this.fixCol()}if(this.hopT>0){this.hopT=Math.max(0,this.hopT-dt);const u=1-this.hopT/.17,e=u*u*(3-2*u),z=t.shooters[this.si];this.pos=[this.from[0]+(z[0]-this.from[0])*e,this.from[1]+(z[1]-this.from[1])*e]}if(this.rush>0){this.rush-=dt;v*=3.2}
     for(const x of b){if(x.fz>0)x.fz-=dt;if(x.hide>0)x.hide-=dt;if(x.fl>0)x.fl-=dt}
@@ -151,10 +154,11 @@ class Sim{
       if(this.cv<0){let n=0;while(n+1<b.length&&this.touch(n+1))n++;const mv=Math.max(this.cv*dt,Math.min(0,3-b[n].s));if(b[n].s<=3.01){this.cv=0;this.push=0}for(let i=0;i<=n;i++)b[i].s+=mv}else b[0].s+=this.cv*dt}
     // pull-back of separated groups with matching ends
     for(let i=1;i<b.length;i++){const g=b[i].s-b[i-1].s-this.sp(i);
-      if((g>.03||b[i].pv>0)&&b[i].c===b[i-1].c&&b[i].c!==BOSS&&b[i].w>=1&&b[i-1].w>=1){if(!b[i].pv)b[i].pg=g;b[i].pg=Math.max(b[i].pg||0,g);b[i].pv=Math.min(13,(b[i].pv||0)+PULL*dt);const mv=Math.min(g,b[i].pv*dt);let k=i;do{b[k].s-=mv;k++}while(k<b.length&&b[k].s+mv-b[k-1].s-mv<this.sp(k)+.04);
+      if((g>.03||b[i].pv>0)&&b[i].c===b[i-1].c&&b[i].c!==BOSS&&b[i].w>=1&&b[i-1].w>=1){if(!b[i].pv)b[i].pg=g;b[i].pg=Math.max(b[i].pg||0,g);b[i].pv=Math.min(13,(b[i].pv||0)+PULL*dt);const mv=Math.min(g,b[i].pv*dt);let e=i;while(this.touch(e+1))e++;for(let k=i;k<=e;k++)b[k].s-=mv; // find the whole group first, then move it as one piece
+        
         if(mv>=g-1e-6){const imp=b[i].pv;b[i].pv=0;const cb=(b[i].cb||0)+1;b[i].cb=0;this.ev.push(['clack',t.pos(b[i].s),b[i].s,imp,cb,b[i].pg]);let same=0;for(let k=i-1;k>=0&&this.touch(k+1);k--)same++;if(same){let m=0;for(let k=i;k<b.length&&(k===i||this.touch(k));k++)m++; // the moving group hands its momentum to the chain
           const far=Math.min(4.2,.45+b[i].pg*.30*(.75+.6*m/(m+same))+(cb-1)*.35);this.push=-Math.max(-this.push,Math.sqrt(2*BRAKE*far))}b[i].pg=0;if(this.check(i,cb,0))return}}
-      else if(g<=.03){b[i].pv=0;b[i].pg=0}}
+      else if(g<=.03||b[i].c!==b[i-1].c){b[i].pv=0;b[i].pg=0}}
     for(let i=1;i<b.length;i++){const m=b[i-1].s+this.sp(i);if(b[i].s<m)b[i].s=m}
     while(this.left>0&&(!b.length||b[0].s>=-D)){const nb={c:this.spawnCol(),s:b.length&&b[0].s<.8?b[0].s-D*(1+b[0].w)/2:-D*1.01,w:1,q:null,sp:0,id:this.id++};if(this.rnd()<lv.spec&&this.state==='play')nb.sp=1+this.r(4);b.unshift(nb);if(!lv.boss)this.left--}
     for(let i=0;i<b.length;i++)if(b[i].chk&&b[i].w>=1){const g=b[i].gap;b[i].chk=0;this.hits+=0;if(this.check(i,1,g)){this.streak++;return}else this.streak=0}
@@ -167,7 +171,7 @@ class Sim{
           b.splice(fr?best+1:best,0,{c:f.c,s,w:0,q:f.q,ox:f.x-pp[0],oy:f.y-pp[1],chk:1,gap:f.gap,sp:0,id:this.id++});f.dead=1;this.ev.push(['hit',[f.x,f.y],s])}
         else{ // passing through a gap?
           for(let i=1;i<b.length&&!f.gap;i++){const g=b[i].s-b[i-1].s;if(g>D*1.6&&g<6){for(let s=b[i-1].s+D*.7;s<b[i].s-D*.7;s+=.2){const p=t.pos(s);if(Math.hypot(p[0]-f.x,p[1]-f.y)<.2){f.gap=1;break}}}}}
-        if(!f.dead&&this.coin&&Math.hypot(this.coin.x-f.x,this.coin.y-f.y)<.72){f.dead=1;const v=100+20*this.coins;this.coins++;this.score+=v;this.extra+=v;this.ev.push(['coin',[this.coin.x,this.coin.y],v]);this.coin=null;this.coinT=9+this.rnd()*7}
+        if(!f.dead&&this.coin&&Math.hypot(this.coin.x-f.x,this.coin.y-f.y)<.72){f.dead=1;const c0=100+20*this.coins;this.coins++;this.extra+=c0;const v=this.gain(c0);this.ev.push(['coin',[this.coin.x,this.coin.y],v]);this.coin=null;this.coinT=9+this.rnd()*7}
         if(Math.abs(f.x)>5.6||Math.abs(f.y)>11.4){if(f.dead)continue;f.dead=1;this.streak=0;this.ev.push(['miss'])}}}
     this.fly=this.fly.filter(f=>!f.dead);
     if(b.length&&b[b.length-1].s>=t.L-.05&&this.state==='play'){this.state='losing';this.fly=[];this.ev.push(['lose'])}
@@ -177,10 +181,11 @@ class Sim{
   ray(a,from){const s=from||this.pos,dx=Math.cos(a),dy=Math.sin(a);let bt=99,bi=-1;this.b.forEach((x,i)=>{if(this.t.hid(x.s))return;const p=this.t.pos(x.s),px=p[0]-s[0],py=p[1]-s[1],u=px*dx+py*dy;if(u<.5)return;const q=px*px+py*py-u*u,rr=(D*.92)**2;if(q<rr){const d=u-Math.sqrt(rr-q);if(d<bt){bt=d;bi=i}}});return[bt,bi]}
 }
 // speed multiplier: x1.5 at twice the par pace, x1.0 at par or slower. stars are judged on score*multiplier per marble
-const PAR=2.0,STAR=[0,30,40];
-const timeMul=s=>{const p=s.lv.boss?60+s.lv.boss.hp*22:s.lv.count*PAR;return 1+Math.round(50*Math.max(0,Math.min(1,(p-s.pt)/(p*.5))))/100};
-const finalOf=s=>Math.round(s.score*timeMul(s)/10)*10;
-const need=(lv,k)=>lv.boss?(k===2?700+lv.boss.hp*120:1000+lv.boss.hp*170):lv.count*STAR[k-1];const starsAt=(s,v)=>v>=need(s.lv,3)?3:v>=need(s.lv,2)?2:1;
+const PAR=2.0,STAR=[null,null,[[1,34],[10,38],[1000,42]],[[1,47],[10,52],[30,55],[1000,60]]];
+// speed bonus is applied to every score the moment it is earned, so the score on screen is always the final one
+const timeMul=s=>{const p=s.lv.boss?60+s.lv.boss.hp*22:s.lv.count*PAR;return 1.5-.5*Math.max(0,Math.min(1,(s.pt/p-.12)/.78))};
+const finalOf=s=>s.score;
+const need=(lv,k)=>lv.boss?(k===2?900+lv.boss.hp*230:1400+lv.boss.hp*330):Math.round(lv.count*lerpP(STAR[k],lv.n)/10)*10;const starsAt=(s,v)=>v>=need(s.lv,3)?3:v>=need(s.lv,2)?2:1;
 const smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
 /* Difficulty is one continuous curve over the global level number n = 1..1000; it never resets between stages.
    A new colour is phased in (mix = how often it appears) so there is no sudden jump. TRK evens out tracks that need long shots. */
@@ -360,9 +365,9 @@ async function theme(k){if(loaded===k)return;$('load').classList.add('on');const
 /* ---------- level flow ---------- */
 let token=0;
 async function start(st,l){const my=++token;const o=layout(l,st===4),k=(st+1)+o.v;cur={st,l,k,...o};Snd.mode=st;try{await theme(k)}catch(e){$('load').textContent='場景載入失敗，請重新整理';return}if(my!==token)return;
-  trk=mkTrack(PATHS[k],o.fx,o.fy);sim=new Sim(trk,levelDef(st*10+l+1,k));parts=[];waves=[];$('fx').innerHTML='';shownScore=0;ptr=null;paused=false;visX=0;aim=tAng=trk.rail?Math.PI/2:trk.shooter[1]<-3?Math.PI/2:trk.shooter[1]>3?-Math.PI/2:Math.PI/2;
+  trk=mkTrack(PATHS[k],o.fx,o.fy);sim=new Sim(trk,levelDef(st*10+l+1,k));parts=[];waves=[];$('fx').innerHTML='';hudS='';hudM='';for(const e of $('hs').children){e.classList.remove('on');e.style.setProperty('--f','0%')}shownScore=0;ptr=null;paused=false;visX=0;aim=tAng=trk.rail?Math.PI/2:trk.shooter[1]<-3?Math.PI/2:trk.shooter[1]>3?-Math.PI/2:Math.PI/2;
   const N=st*10+l+1;$('nm').textContent=ST[st].n+'　'+N+(sim.lv.boss?'　魔王':'');$('home').classList.remove('on');$('pane').classList.remove('on');tip(sim.lv.boss?`<b>${BOSS_TIP[sim.lv.boss.k]}</b><br>在它旁邊消珠才打得到它，直接射沒有用。`:N===1?'按住畫面瞄準，放開就發射。三顆同色就會碎。<br>點發射器，可以換下一顆珠子。':N===5?'金幣出現時射中它，分數大加。':N===31?'這裡有兩個發射台。<br>點另一個台子，就會跳過去。':N===41?'發射器在軌道上。<br>手指左右拖，放開往上射。點發射器換珠。':'',N===1||sim.lv.boss?9:7)}
-let tipT=0,hudS=-1,hudN=-1,hudB='';function tip(s,t){$('tip').innerHTML=s||'';$('tip').classList.toggle('on',!!s);tipT=t||0}
+let tipT=0,hudS='',hudM='',hudN=-1,hudB='';function tip(s,t){$('tip').innerHTML=s||'';$('tip').classList.toggle('on',!!s);tipT=t||0}
 const starH=(n)=>'<b>'+'★'.repeat(n)+'</b>'+'★'.repeat(3-n);
 const key=(s,l)=>s+'-'+l,stOpen=s=>{for(let i=0;i<s;i++)if(!save.lv[key(i,9)])return false;return true},open=(s,l)=>stOpen(s)&&(l===0||!!save.lv[key(s,l-1)]);
 function pane(h){$('pane').innerHTML='<div class="in">'+h+'</div>';$('pane').classList.add('on')}
@@ -373,7 +378,7 @@ const opts=()=>tog('t1','聲音','看劇時可以關掉',save.snd);
 function pause(){if(!sim||paused||sim.state==='won'||sim.state==='lost')return;paused=true;ptr=null;pane(`<h3>暫停</h3>${opts()}<button class="go" id="a">繼續</button><button class="go alt" id="b">重新開始</button><button class="go alt" id="c">回地圖</button>`);bindT();$('a').onclick=()=>{hide();paused=false};$('b').onclick=()=>start(cur.st,cur.l);$('c').onclick=home}
 function settings(){pane(`<h3>設定</h3>${opts()}<button class="go" id="a">好了</button>`);bindT();$('a').onclick=hide}
 function finish(){paused=true;const{st,l}=cur;if(sim.state==='won'){const f=finalOf(sim),n=starsAt(sim,f),k=key(st,l),o=save.lv[k]||{s:0,p:0},best=o.p&&f>o.p;save.lv[k]={s:Math.max(n,o.s),p:Math.max(f,o.p)};save.last=[st,l];store();
-    const nx=l<9?[st,l+1]:st<NS-1?[st+1,0]:null,m=sim.pt/60|0,sec=String(Math.floor(sim.pt%60)).padStart(2,'0');pane(`<h3>過關</h3><div class="big">${starH(n)}</div><div class="row">消珠<em>${sim.base}</em></div><div class="row">連擊與連鎖<em>+${sim.extra}</em></div><div class="row">時間加乘（${m}:${sec}）<em>×${timeMul(sim).toFixed(2)}</em></div><div class="row tot">總分<em>${f}${best?'　新紀錄':''}</em></div>${n<3?`<div class="row">${n+1} 顆星要<em>${need(sim.lv,n+1)}</em></div><p class="msg" style="margin:12px 0 0;font-size:14px">每一發都消到、打快一點，分數最高</p>`:''}${l===9&&nx&&!o.p?`<p class="msg" style="margin:16px 0 0">新場景揭曉：${ST[nx[0]].n}</p>`:''}${nx?'<button class="go" id="a">下一關</button>':''}<button class="go alt" id="b">再玩一次</button><button class="go alt" id="c">回地圖</button>`);
+    const nx=l<9?[st,l+1]:st<NS-1?[st+1,0]:null,m=sim.pt/60|0,sec=String(Math.floor(sim.pt%60)).padStart(2,'0');pane(`<h3>過關</h3><div class="big">${starH(n)}</div><div class="row">消珠<em>${sim.base}</em></div><div class="row">連擊與連鎖<em>+${sim.extra}</em></div><div class="row">速度加成（${m}:${sec}）<em>+${sim.fast}</em></div><div class="row tot">總分<em>${f}${best?'　新紀錄':''}</em></div>${n<3?`<div class="row">${n+1} 顆星要<em>${need(sim.lv,n+1)}</em></div><p class="msg" style="margin:12px 0 0;font-size:14px">每一發都消到、打快一點，分數最高</p>`:''}${l===9&&nx&&!o.p?`<p class="msg" style="margin:16px 0 0">新場景揭曉：${ST[nx[0]].n}</p>`:''}${nx?'<button class="go" id="a">下一關</button>':''}<button class="go alt" id="b">再玩一次</button><button class="go alt" id="c">回地圖</button>`);
     if(nx)$('a').onclick=()=>start(...nx)}
   else{const B=sim.lv.boss,k=key(st,l);if(B){save.fail=save.fail||{};save.fail[k]=(save.fail[k]||0)+1;store()}const sk=B&&save.fail[k]>=2&&!save.lv[k];
     pane(`<h3>掉進去了</h3><p class="msg">${B?`魔王還剩 ${sim.boss?sim.boss.hp:sim.bossLeft||0} 格。`:`還剩 ${sim.lv.count-Math.min(sim.lv.count,sim.gone)} 顆沒清掉。`}</p><button class="go" id="b">再試一次</button>${sk?'<button class="go alt" id="sk">先跳過魔王</button>':''}<button class="go alt" id="c">回地圖</button>`);
@@ -415,11 +420,11 @@ $('bp').onclick=pause;
 /* ---------- effects ---------- */
 function pop(x,y,c,i){const n=13;parts.push({k:3,x,y,vx:0,vy:0,r:.75,c,a:.9,l:.28,t:-i*.03,m:.28});for(let j=0;j<n;j++){const a=Math.random()*6.28,v=1.2+Math.random()*4.4;parts.push({k:2,x:x+Math.cos(a)*.14,y:y+Math.sin(a)*.14,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:.06+Math.random()*.13,c,a:1,t:-i*.03,m:.45+Math.random()*.5,rt:Math.random()*6,vr:(Math.random()-.5)*22,n:[Math.random()-.5,Math.random()-.5,.8]})}}
 function label(p,h,sz){const s=toS(...p),d=document.createElement('div');d.className='pt';d.style.cssText=`left:${Math.max(16,Math.min(84,s[0]))}%;top:${s[1]}%;font-size:${sz}px`;d.innerHTML=h;$('fx').appendChild(d);setTimeout(()=>d.remove(),1700)}
-let waves=[],colFx=[0,0];const wave=s=>{let o=0;for(const w of waves){const d=s-w.s,q=Math.abs(d)-w.t*11;o+=(d<0?-1:.55)*w.a*Math.exp(-q*q/1.3)*Math.exp(-w.t*3.4)}return o};
+let waves=[],colFx=[0,0];
 const SPN=['','減速','倒退','爆破','瞄準線'];
 function events(){for(const e of sim.ev){switch(e[0]){case'shoot':Snd.shoot();break;case'recol':colFx[e[1]]=1;break;case'hop':Snd.shoot();Snd.hit(.2,.7,.15);break;case'coin':label(e[1],`+${e[2]}<small>金幣</small>`,24);Snd.seq([[1.5,0],[2,.06],[2.6,.12]]);parts.push({k:3,x:e[1][0],y:e[1][1],vx:0,vy:0,r:1.3,c:-1,a:1,t:0,m:.4});break;
   case'chip':pop(e[1][0],e[1][1],e[2],0);Snd.hit(.3,.45);break;case'bhit':label(e[1],e[3]>0?`-${e[2]}<small>剩 ${e[3]}</small>`:'擊碎',30);Snd.boom();shake=1;parts.push({k:4,x:e[1][0],y:e[1][1],vx:0,vy:0,r:1.7,c:0,a:1,t:0,m:.5});for(let i=0;i<3;i++)pop(e[1][0],e[1][1],6,i);break;
-  case'boss':label(e[2],BOSS_TIP[e[1]].split('：')[0],22);Snd.hit(.4,.35);break;case'bdead':break;case'swap':Snd.hit(.12,.8);break;case'hit':Snd.hit(.26);waves.push({s:e[2],a:.07,t:0});break;case'clack':Snd.hit(Math.min(.75,.28+e[3]*.012),.86);waves.push({s:e[2],a:Math.min(.20,.05+e[5]*.014+e[4]*.012),t:0});shake=Math.max(shake,Math.min(.8,e[4]*.12+e[5]*.05));break;case'pop':pop(e[1],e[2],e[3],Math.max(0,e[4]));break;
+  case'boss':label(e[2],BOSS_TIP[e[1]].split('：')[0],22);Snd.hit(.4,.35);break;case'bdead':break;case'swap':Snd.hit(.12,.8);break;case'hit':Snd.hit(.26);break;case'clack':Snd.hit(Math.min(.75,.28+e[3]*.012),.86);shake=Math.max(shake,Math.min(.8,e[4]*.12+e[5]*.05));break;case'pop':pop(e[1],e[2],e[3],Math.max(0,e[4]));break;
   case'match':{const[,p,n,cb,pts,gap,run]=e;Snd.pop(n,cb+Math.min(3,(sim.streak/2)|0));label(p,`+${pts}${cb>1?`<small>連鎖 ${cb}</small>`:gap?'<small>穿縫 ×2</small>':run>1?`<small>連擊 ${run}</small>`:''}`,18+Math.min(14,cb*4));break}
   case'bomb':parts.push({k:4,x:e[1][0],y:e[1][1],vx:0,vy:0,r:1.9,g:1,c:0,a:.9,t:0,m:.45});parts.push({k:3,x:e[1][0],y:e[1][1],vx:0,vy:0,r:2.6,c:-1,a:1,t:0,m:.4});shake=1;Snd.boom();break;
   case'spec':label(e[2],SPN[e[1]],22);Snd.seq([[.7,0],[1.05,.07]]);break;case'lose':Snd.boom();shake=1;break;case'fall':if(Math.random()<.5)Snd.hit(.16,.5);break;
@@ -429,7 +434,7 @@ const Q0=[0,0,0,1];
 function roll(q,dx,dy){const l=Math.hypot(dx,dy);return l<1e-6?q:qn(qm(qa(-dy/l,dx/l,0,l/R),q))}
 function draw(){const g=R3,ls=[cur.fx?-1:1,cur.fy?-1:1];const jx=shake*Math.sin(gt*70)*.05,jy=shake*Math.cos(gt*83)*.05;g.begin(W,Hh,[jx,jy,.2,2/vh],cur.st,gt,ls,COL[cur.st]);
   g.pic(0,0,0,5,10.833,0,ls[0],ls[1],'bg');const sx=.10*ls[0],sy=-.13*ls[1],vis=[];
-  for(const b of sim.b){if(b.s<-.4)continue;const p=trk.pos(waves.length?b.s+wave(b.s):b.s);let x=p[0],y=p[1];if(b.ox!==undefined&&b.w<1){x+=b.ox*(1-b.w);y+=b.oy*(1-b.w)}
+  for(const b of sim.b){if(b.s<-.4)continue;const p=trk.pos(b.s);let x=p[0],y=p[1];if(b.ox!==undefined&&b.w<1){x+=b.ox*(1-b.w);y+=b.oy*(1-b.w)}
     if(!b.q)b.q=rq();if(b.px!==undefined)b.q=roll(b.q,x-b.px,y-b.py);b.px=x;b.py=y;const e=trk.L-b.s,f=smooth(-.05,.5,e);vis.push([x,y,b,f])}
   for(const[x,y,b,f]of vis)g.add(x+sx,y+sy,R*1.32*(b.boss?1.75:1),1,Q0,0,0,0,.62*f);
   for(const[x,y,b,f]of vis){if(b.boss){const bl=sim.boss?sim.boss.tell:0;g.add(x,y,R*1.75*(1+.05*bl*Math.sin(gt*26))*(.72+.28*f),0,b.q,6,0,bl+b.hurt*2,(.15+.85*f)*(1+b.hurt));if(bl>0)g.add(x,y,R*3.4,3,Q0,-1,0,0,bl*.8);
@@ -450,7 +455,9 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   if(!paused){gt+=dt;const n=Math.max(1,Math.ceil(dt/.0085));for(let i=0;i<n;i++)sim.step(dt/n);
     visX+=(sim.pos[0]-visX)*Math.min(1,dt*38);let da=((tAng-aim+Math.PI*3)%(Math.PI*2))-Math.PI;aim+=da*Math.min(1,dt*45);colFx[0]*=Math.pow(.01,dt);colFx[1]*=Math.pow(.01,dt);recoil*=Math.pow(.0005,dt);shake*=Math.pow(.004,dt);if(shake<.01)shake=0;
     for(const w of waves)w.t+=dt;if(waves.length)waves=waves.filter(w=>w.t<1.3);for(const p of parts){p.t+=dt;if(p.t<0)continue;p.x+=p.vx*dt;p.y+=p.vy*dt;const f=Math.pow(.04,dt);p.vx*=f;p.vy*=f;if(p.rt!==undefined)p.rt+=p.vr*dt}parts=parts.filter(p=>p.t<p.m);
-    if(tipT>0&&(tipT-=dt)<=0)tip('');events();if(shownScore<sim.score){shownScore=Math.min(sim.score,shownScore+Math.ceil((sim.score-shownScore)*.2))}if(shownScore!==hudN){hudN=shownScore;$('sc').textContent=shownScore}const ns=sim.score>=need(sim.lv,3)?3:sim.score>=need(sim.lv,2)?2:sim.score>0?1:0;if(ns!==hudS){hudS=ns;$('hs').innerHTML=starH(ns)}const bw=Math.min(100,sim.lv.boss?100*(1-(sim.boss?sim.boss.hp/sim.boss.max:0)):sim.lv.count?100*(1-(sim.left+sim.b.filter(x=>x.s>-1).length)/(sim.lv.count)):0).toFixed(0)+'%';if(bw!==hudB){hudB=bw;$('bar').style.width=bw}
+    if(tipT>0&&(tipT-=dt)<=0)tip('');events();if(shownScore<sim.score){shownScore=Math.min(sim.score,shownScore+Math.ceil((sim.score-shownScore)*.2))}if(shownScore!==hudN){hudN=shownScore;$('sc').textContent=shownScore}const n2=need(sim.lv,2),n3=need(sim.lv,3),sc=sim.score,fl=[sc>0?1:0,Math.min(1,sc/n2),Math.max(0,Math.min(1,(sc-n2)/(n3-n2)))].map(v=>Math.floor(v*20)*5),hk=fl.join();
+    if(hk!==hudS){const was=hudS?hudS.split(',').map(Number):[0,0,0];hudS=hk;fl.forEach((v,i)=>{const e=$('hs').children[i];e.style.setProperty('--f',v+'%');const on=v>=100;if(on!==e.classList.contains('on')){e.classList.toggle('on',on);if(on&&was[i]<100&&i){Snd.seq([[1.2,0],[1.6,.07],[2.1,.14]],.07);label([3.6,vh/2-2.6],'★'.repeat(i+1)+'<small>'+(i+1)+' 顆星到手</small>',24)}}})}
+    const mt='×'+timeMul(sim).toFixed(1);if(mt!==hudM){hudM=mt;$('mu').textContent=mt;$('mu').classList.toggle('lo',mt==='×1.0')}const bw=Math.min(100,sim.lv.boss?100*(1-(sim.boss?sim.boss.hp/sim.boss.max:0)):sim.lv.count?100*(1-(sim.left+sim.b.filter(x=>x.s>-1).length)/(sim.lv.count)):0).toFixed(0)+'%';if(bw!==hudB){hudB=bw;$('bar').style.width=bw}
     if((sim.state==='won'||sim.state==='lost')&&!parts.length&&!waves.length)finish()}
   if(sim)draw()}
 size();home();requestAnimationFrame(frame);
